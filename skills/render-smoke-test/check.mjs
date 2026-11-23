@@ -5,6 +5,8 @@ import { readFileSync, existsSync, statSync, mkdirSync, mkdtempSync, writeFileSy
 import { execFileSync } from 'node:child_process';
 import { join, extname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const PREFIX = '/api/v1/projects/p/apphosting/apps/a/versions/1.0.0/assets/';
 const WAIT_MS = 3000;
@@ -59,7 +61,20 @@ const host = createServer((_req, res) => {
 await new Promise((r) => host.listen(0, '127.0.0.1', r));
 const hostOrigin = `http://localhost:${host.address().port}`;
 
-const { chromium } = await import('playwright').catch(() => import('@playwright/test'));
+// Resolve Playwright from the app (current directory), not from wherever this script is installed.
+const requireFromCwd = createRequire(join(process.cwd(), 'noop.js'));
+async function loadPlaywright() {
+  for (const name of ['playwright', '@playwright/test']) {
+    try {
+      const mod = await import(pathToFileURL(requireFromCwd.resolve(name)).href);
+      const pw = mod.chromium ? mod : mod.default; // CJS entry: exports live on default
+      if (pw?.chromium) return pw;
+    } catch { /* try next */ }
+  }
+  console.error('Playwright not found from ' + process.cwd() + '. Run: npm i -D playwright && npx playwright install chromium');
+  process.exit(2);
+}
+const { chromium } = await loadPlaywright();
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => failures.push(`boot error: ${e.message}`));

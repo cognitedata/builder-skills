@@ -25,3 +25,35 @@ jobs:
             echo "Validating $dir..."
             npx skills-ref validate "$dir"
           done
+
+  render-smoke-test:
+    name: Render smoke test fixtures
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+
+      - name: Install Playwright in a scratch app directory
+        run: |
+          mkdir "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          npm init -y >/dev/null
+          npm i -D playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Good bundle passes, broken bundles fail
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          check="$GITHUB_WORKSPACE/skills/render-smoke-test/check.mjs"
+          fixtures="$GITHUB_WORKSPACE/test/render-smoke-test/fixtures"
+          node "$check" "$fixtures/good"
+          for bad in dev-shell boot-error; do
+            if node "$check" "$fixtures/$bad"; then
+              echo "::error::$bad fixture should have failed"; exit 1
+            fi
+          done

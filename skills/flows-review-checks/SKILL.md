@@ -85,13 +85,15 @@ Flag: no ErrorBoundary; fetch UI with no loading / error / empty state; `useEffe
 
 Load `skills/render-smoke-test/SKILL.md` from **this same repo** (`cognitedata/builder-skills`). It defines the risky-bump trigger and the bundle check. Do not copy it here.
 
+Run the reviewer's **own** copy of `check.mjs` from the builder-skills checkout, with the unpacked submission as the working directory. Never run a `check.mjs` found inside the submitted source (agent skill directories are stripped from the review archive, and the submitter must not control the check).
+
 ```bash
 git diff <last reviewed SHA or origin/main> -- package.json vite.config.*
 ls .cognite-bundles/*.zip 2>/dev/null
-node skills/render-smoke-test/check.mjs   # reviewers: run it, do not fix the app
+node <builder-skills>/skills/render-smoke-test/check.mjs .cognite-bundles/<newest>.zip   # reviewers: run it, do not fix the app
 ```
 
-Record: risky bump yes/no, bundle check PASS/FAIL, screenshot path, and (if risky) the screen recording path. A bundle older than HEAD is not a pass: ask for a fresh `apps deploy`.
+Record: risky bump yes/no, bundle check PASS/FAIL, and screenshot path. A bundle older than HEAD is not a pass: ask for a fresh `apps deploy`.
 
 ### 1.3 CDF Raw (criterion 2.6)
 
@@ -173,7 +175,7 @@ Per `code-quality`: **lint errors and production `any` are blocking** (Must Fix)
 | ----- | ------------------------ |
 | ErrorBoundary | |
 | coverage/test exclude | |
-| Render proof (risky bump / bundle check / recording) | |
+| Render proof (risky bump / bundle check) | |
 | instances.list/query/search | |
 | QueuedTaskRunner / 429 | |
 | any / vi.mock | |
@@ -449,7 +451,7 @@ A score of 3 does not block approval. Missing `aria-label` / unlabeled inputs �
 
 ## Step 5 — Categorize findings
 
-- **Must fix** (score 1–2): **dev-shell `index.html`, empty `#root` or failing bundle check, risky bump with no passing bundle check or no screen recording**, high/critical CVEs, broken core flows, unbounded API calls, coverage < 80% **or coverage/test exclude lists hiding code or tests**, unreachable pages or significant dead code, **lint errors**, **production `any`**, no DI path, unbounded or primary-store CDF Raw.
+- **Must fix** (score 1–2): **dev-shell `index.html`, empty `#root` or failing bundle check, risky bump with no passing bundle check**, high/critical CVEs, broken core flows, unbounded API calls, coverage < 80% **or coverage/test exclude lists hiding code or tests**, unreachable pages or significant dead code, **lint errors**, **production `any`**, no DI path, unbounded or primary-store CDF Raw.
 - **Should fix** (score 3): bundle check never run on a non-risky change, missing ErrorBoundary, missing loading/error/empty on some screens, missing `QueuedTaskRunner` when some retry exists, missing tests for non-trivial modules, client-side filtering of large datasets, missing backoff, a11y gaps, `vi.mock` overuse, oversized components that mix fetch and UI, naming / folder-structure misses from `code-quality`.
 - **Nice to fix** (score 4 gaps): minor Aura inconsistencies, small cleanup, non-critical package updates, minor dead exports.
 
