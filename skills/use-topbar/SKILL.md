@@ -1,9 +1,9 @@
 ---
 name: use-topbar
 description: >-
-  Wires the Aura Topbar (@aura/topbar) into Flows/Fusion apps: breadcrumbs,
-  optional Tabs/Segmented, right strip (Share, notifications, theme, Atlas,
-  user Avatar), light/dark. Atlas opens the EOS sidebar — wire context with
+  Wires the Aura Topbar (@cognite/aura/components/topbar) into Flows/Fusion apps:
+  breadcrumbs, optional Tabs/Segmented, right strip (Share, notifications,
+  theme, Atlas, user Avatar), light/dark. Atlas opens the EOS sidebar — wire context with
   integrate-fusion-agent; do not embed a chat UI. Use when adding a topbar,
   header, breadcrumbs, theme switcher, or Atlas launcher.
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash
@@ -11,12 +11,12 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 
 # Topbar
 
-`@aura/topbar` is the single, compliant top navigation bar for every authenticated Flows/Fusion app. It is a **shadcn registry component** (installed via `pnpm dlx shadcn@latest add @aura/topbar`), not an npm package.
+The Aura Topbar is the single, compliant top navigation bar for every authenticated Flows/Fusion app. It ships in the published **`@cognite/aura`** npm package and is imported from `@cognite/aura/components/topbar` — there is no shadcn registry step and no separate `@aura/topbar` package.
 
-- **Storybook:** https://cognitedata.github.io/aura/storybook/?path=/docs/primitives-topbar--docs
+- **API source of truth:** the installed package types (`node_modules/@cognite/aura/dist/components/ui/core/topbar/topbar.d.ts`). The Aura Storybook / `cognitedata.github.io/aura/*` links used by older versions of this skill are no longer served.
 - **Full rules:** [RULES.md](RULES.md) · **Interview:** [INTERVIEW.md](INTERVIEW.md) · **Install + code:** [IMPLEMENTATION.md](IMPLEMENTATION.md)
 
-> **Non-negotiables:** Exactly one Topbar per page, composed only from `@aura/topbar` primitives, installed via the shadcn CLI only. If installation fails, surface the blocker — never build a custom header fallback. See [RULES.md §1, §11, §12](RULES.md).
+> **Non-negotiables:** Exactly one Topbar per page, composed only from the `@cognite/aura/components/topbar` primitives (`Topbar`, `TopbarLeft`, `TopbarCenter`, `TopbarRight`, …). Install `@cognite/aura` with the project's package manager if it is missing. If the import cannot be resolved, surface the blocker — never build a custom header fallback. See [RULES.md §1, §11, §12](RULES.md).
 
 ---
 
@@ -50,7 +50,7 @@ Ensure the topbar interview is triggered at the start of every future Cursor ses
 
 Before asking any questions, read:
 
-- `package.json` — package manager, existing UI deps, existing `@aura/topbar`
+- `package.json` — package manager, existing UI deps, whether `@cognite/aura` is already a dependency (and its version)
 - `src/App.tsx` (or main layout file) — routing, existing dark-mode hook/context
 - Flows/Fusion app config (`app.config.ts`, `fusion.config.ts`, manifest) — `displayName`, `name`, app mark / branding
 
@@ -68,9 +68,9 @@ Run the full Q1–Q9 interview in [INTERVIEW.md](INTERVIEW.md) before writing an
 
 See [IMPLEMENTATION.md](IMPLEMENTATION.md) for:
 
-- Installing `@aura/topbar` via the shadcn CLI (mandatory, no workarounds)
+- Making sure `@cognite/aura` is installed and its stylesheet is imported
 - `useThemeMode` hook wiring for light/dark switching
-- Topbar component composition example and layout wrapper
+- Topbar composition example (compound components) and layout wrapper, incl. the Atlas launcher
 
 ---
 
@@ -79,12 +79,12 @@ See [IMPLEMENTATION.md](IMPLEMENTATION.md) for:
 Verify before finishing (see [RULES.md §12](RULES.md) for the full enforcement checklist):
 
 - [ ] Exactly **one** Topbar per page
-- [ ] Left: `Avatar` application mark (**small**, **fjord**) → app name breadcrumb → object name breadcrumb (only when an object is open)
+- [ ] Left: application mark (`TopbarIcon`, or an Aura `Avatar` where the app needs a custom mark) → app name breadcrumb → object name breadcrumb (only when an object is open)
 - [ ] Breadcrumb segments are interactive links — not static text
 - [ ] Object dropdown (if present) only on the object name segment; actions are object-scoped only
 - [ ] Inline metadata (if present) is a plain string, left-aligned after the breadcrumb — not centered
 - [ ] Middle: **Tabs** or **Segmented control** at **small** if present; no sidebar; no primary CTA in the Topbar
 - [ ] **Primary / app-specific actions** live in the content area **below** the Topbar
-- [ ] Right strip order when used: **Share → Notifications → Theme → Atlas → user Avatar**; Share/Notifications/Theme **ghost small**; Atlas **secondary small** with leading icon + "Atlas" (opens EOS sidebar; default on if the app has AI — `integrate-fusion-agent`)
-- [ ] Theme: **sun** in light mode, **moon** in dark mode; Menu with Light/Dark rows + checkmark on active; wired to `document.documentElement`
-- [ ] `tailwind.config` has `darkMode: 'class'`
+- [ ] Right strip order when used: **Share → Notifications → Theme → Atlas → user Avatar**; Share/Notifications/Theme **ghost small**; Atlas = `TopbarAction` **secondary small** with leading icon + "Atlas", `onClick` opens the EOS sidebar (default on if the app has AI — `integrate-fusion-agent`). Share / Notifications / Atlas are not built-in props: compose them from `TopbarAction`
+- [ ] Theme: `TopbarThemeSwitcher` (sun in light, moon in dark; Light/Dark radio menu) with `theme` / `onThemeChange` wired to `document.documentElement`
+- [ ] Dark mode toggles the `dark` class on `document.documentElement`; `@cognite/aura/styles.css` is imported (no app `tailwind.config` is required for Aura)
