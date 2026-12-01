@@ -10,13 +10,13 @@ The Topbar ships inside the published **`@cognite/aura`** package and is importe
 
 ### 3a — Check if already installed
 
-Check `package.json` for `@cognite/aura`. If present, confirm the installed version exports the subpath:
+Check `package.json` for `@cognite/aura`. If present, confirm the installed version ships the Topbar:
 
 ```bash
-node -e "console.log(Object.keys(require('@cognite/aura/package.json').exports).filter(k => k.includes('topbar')))"
+ls node_modules/@cognite/aura/dist/components/ui/core/topbar/topbar.d.ts
 ```
 
-Expect `./components/topbar`. If it is missing, upgrade `@cognite/aura` to the latest version.
+The file should exist (`@cognite/aura/package.json` is not in the package `exports`, so do not `require('@cognite/aura/package.json')`). If it is missing, upgrade `@cognite/aura` to the latest version. Aura declares `react` ^18 as a peer, plus `tailwindcss`, `recharts` and `@tanstack/react-table` / `react-virtual` — install any that are missing.
 
 ### 3b — Install (only if missing)
 
@@ -36,6 +36,8 @@ Import Aura's stylesheet once at the app entry (before app CSS). Aura ships Tail
 import '@cognite/aura/colors.css';
 import '@cognite/aura/styles.css';
 ```
+
+`styles.css` is precompiled and carries the tokens and utilities. `colors.css` contains Tailwind v4 `@theme` source, so a build without Tailwind may print an `Unknown at rule: @theme` warning from the CSS minifier — it is harmless, and the Topbar renders correctly either way.
 
 ---
 
@@ -100,24 +102,21 @@ Exports of `@cognite/aura/components/topbar`: `Topbar`, `TopbarLeft`, `TopbarIco
 
 ```tsx
 import { Avatar, AvatarFallback, AvatarImage } from '@cognite/aura/components/avatar';
+// Also import BreadcrumbPage / BreadcrumbSeparator when an object is open
 import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
 } from '@cognite/aura/components/breadcrumb';
 import {
   Topbar,
   TopbarAction,
   TopbarBreadcrumbs,
-  TopbarCenter,
   TopbarIcon,
   TopbarLeft,
-  TopbarMetadata,
   TopbarRight,
   TopbarThemeSwitcher,
-} from '@cognite/aura/components/topbar';
+} from '@cognite/aura/components/topbar'; // also TopbarCenter / TopbarMetadata when used
 import { IconBell, IconShare } from '@cognite/aura/icons'; // re-exports Tabler icons
 import { useThemeMode } from '@/hooks/use-theme-mode';
 
