@@ -69,7 +69,7 @@ Call at the root; pass `api` down or via context. `typeof proxy.method === 'func
 
 ## Step 3 — Open the sidebar
 
-Primary launcher: Aura Topbar Atlas (`systemActions.atlas.visible: true`, see `use-topbar`). No second "Open Assistant" control.
+Primary launcher: the Atlas `TopbarAction` in the Aura Topbar (see `use-topbar`), whose `onClick` calls `sendAgentLayoutMode({ mode: 'sidebar' })`. No second "Open Assistant" control.
 
 `sendAgentLayoutMode` is for contextual triggers only (`sidebar` | `fullscreen` | `closed`):
 

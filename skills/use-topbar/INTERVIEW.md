@@ -13,7 +13,7 @@ Use this diagram to orient yourself and the user throughout the interview:
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ [App Avatar] [App] > [Object▾] metadata…  │  (optional) Tabs or Segmented — sm  │ Share Bell Theme Atlas User │
-│ ←── Left: fjord Avatar + breadcrumb + metadata (left-aligned, not centered) ──→ │ ←── Middle ──→ │ ←── Right strip (fixed order) ──→ │
+│ ←── Left: app mark + breadcrumb + metadata (left-aligned, not centered) ──→ │ ←── Middle ──→ │ ←── Right strip (fixed order) ──→ │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -56,18 +56,18 @@ Share (ghost, sm)   Notifications (ghost, sm)   Theme (ghost, sm)   Atlas (secon
 - **Light mode** → **sun** icon on the trigger; **dark mode** → **moon** icon.
 - Clicking opens a **Menu** with **Light mode** and **Dark mode** rows; a **checkmark** shows the current selection; only **one** row is active at a time.
 
-If Storybook exposes extra right-slot entries (e.g. legacy agent), follow the **current** Aura API and [RULES.md §3.3](RULES.md).
+If the package exposes extra right-strip primitives (e.g. legacy agent), follow the **current** `@cognite/aura` API and [RULES.md §3.3](RULES.md).
 
 ---
 
 ## Left section
 
-**Q1 — Application mark (Avatar)**
+**Q1 — Application mark**
 
-> "At the far left we use a small Aura Avatar in the fjord colorway for the app mark. Does your app already have branding or an image in config, or should we use the default fjord Avatar treatment from Aura?"
+> "At the far left we use Aura's `TopbarIcon` for the app mark. Does your app already have branding or an icon in config, or should we use a default icon?"
 
 - Prefer assets from Flows/Fusion app config when present.
-- Compose with Aura **`Avatar`**, **`size="small"`**, **`fjord`** (exact props from Storybook).
+- Compose with `TopbarIcon` (size and colorway are fixed by Aura; check the package types for props).
 
 **Q2 — App name**
 
@@ -153,7 +153,7 @@ Ask each separately (in this order for consistency with the bar):
 
 Fixed order when visible (left → right): **Share → Notifications → Theme → Atlas → user Avatar**.
 
-Apps **must not** reorder these items; styling follows Aura. If Aura documents additional optional controls, align with Storybook.
+Apps **must not** reorder these items; styling follows Aura. If Aura adds further optional controls, align with the package types.
 
 ---
 
@@ -169,7 +169,7 @@ Apps **must not** reorder these items; styling follows Aura. If Aura documents a
 
 Before implementing, summarize the configuration in five bullets or fewer:
 
-- left (fjord `Avatar` + breadcrumb pattern + inline metadata if any)
+- left (`TopbarIcon` + breadcrumb pattern + inline metadata if any)
 - middle (Tabs, Segmented control, or none)
 - primary actions (confirm they live **below** the Topbar)
 - right strip (which of Share / Notifications / Theme / Atlas / Avatar are on)

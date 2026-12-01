@@ -1,51 +1,43 @@
 # Topbar Implementation
 
-Install, theme-hook wiring, and composition for `@aura/topbar`. Run the interview ([INTERVIEW.md](INTERVIEW.md)) first.
+Install, theme-hook wiring, and composition for the Aura Topbar (`@cognite/aura/components/topbar`). Run the interview ([INTERVIEW.md](INTERVIEW.md)) first.
 
 ---
 
 ## Step 3 — Install
 
-**Installation is mandatory.** If `@aura/topbar` cannot be installed, stop and surface the blocker. Do not build a custom component or any workaround.
+The Topbar ships inside the published **`@cognite/aura`** package and is imported from the `@cognite/aura/components/topbar` subpath. There is **no shadcn registry step**: do not run `shadcn init` / `shadcn add`, and do not add a `components.json` registry entry. (The old `@aura` registry at `cognitedata.github.io/aura/r/` is no longer served.)
 
 ### 3a — Check if already installed
 
-Check `package.json` for `@aura/topbar`. If present, skip to Step 3d.
-
-### 3b — Determine install method
-
-`@aura/topbar` is a **shadcn registry component** — not on npm. The only valid install path is the shadcn CLI (`pnpm dlx shadcn@latest add`). Do not use `npm install`, `pnpm add`, or `yarn add`.
-
-Before running the install:
-
-1. **Ensure `components.json` has the `@aura` registry.** If absent or missing the entry, add:
-
-   ```json
-   {
-     "registries": {
-       "@aura": "https://cognitedata.github.io/aura/r/{name}.json"
-     }
-   }
-   ```
-
-   If `components.json` does not exist at all, run `pnpm dlx shadcn@latest init` first, then add the entry.
-
-2. **Detect the package manager:**
-   - `pnpm-lock.yaml` → pnpm
-   - `yarn.lock` → yarn
-   - `package-lock.json` → npm
-
-### 3c — Install
+Check `package.json` for `@cognite/aura`. If present, confirm the installed version ships the Topbar:
 
 ```bash
-pnpm dlx shadcn@latest add @aura/topbar
+ls node_modules/@cognite/aura/dist/components/ui/core/topbar/topbar.d.ts
 ```
 
-> **If this fails**, stop. Tell the user exactly what failed and ask them to resolve the blocker. Do not proceed with a workaround.
+The file should exist (`@cognite/aura/package.json` is not in the package `exports`, so do not `require('@cognite/aura/package.json')`). If it is missing, upgrade `@cognite/aura` to the latest version. Aura declares `react` ^18 as a peer, plus `tailwindcss`, `recharts` and `@tanstack/react-table` / `react-virtual` — install any that are missing.
 
-### 3d — Tailwind check
+### 3b — Install (only if missing)
 
-Confirm `tailwind.config` has `darkMode: 'class'`. Add it if missing.
+Detect the package manager, then install `@cognite/aura`:
+
+- `pnpm-lock.yaml` → `pnpm add @cognite/aura`
+- `yarn.lock` → `yarn add @cognite/aura`
+- `package-lock.json` → `npm install @cognite/aura`
+
+> **If the import still cannot be resolved**, stop. Tell the user exactly what failed (package missing, version too old, registry/auth error) and ask them to resolve it. Do not build a custom header as a workaround.
+
+### 3c — Styles
+
+Import Aura's stylesheet once at the app entry (before app CSS). Aura ships Tailwind v4 CSS; the app does **not** need its own `tailwind.config` for Aura tokens, so tools like `shadcn init` will not detect Tailwind here and are not needed.
+
+```ts
+import '@cognite/aura/colors.css';
+import '@cognite/aura/styles.css';
+```
+
+`styles.css` is precompiled and carries the tokens and utilities. `colors.css` contains Tailwind v4 `@theme` source, so a build without Tailwind may print an `Unknown at rule: @theme` warning from the CSS minifier — it is harmless, and the Topbar renders correctly either way.
 
 ---
 
@@ -94,69 +86,107 @@ if (stored === 'dark' || (!stored && prefersDark)) {
 }
 ```
 
-The Topbar **theme** trigger should open a **Menu** whose items call `setTheme('light')` and `setTheme('dark')` and show a **checkmark** on the active row.
+Pass `mode` and `setTheme` to `TopbarThemeSwitcher` (`theme` / `onThemeChange`); it renders the sun/moon trigger and the checkmarked Light/Dark menu itself.
 
 ---
 
 ## Step 5 — Implement the Topbar
 
-**Always check Storybook for exact prop names before writing code.** The names below are illustrative — verify against the current `@aura/topbar` package.
+The Topbar is a set of **compound components**, not a single props-driven component. Always confirm exact names and props against the installed package types (`node_modules/@cognite/aura/dist/components/ui/core/topbar/topbar.d.ts`) before writing code.
+
+Exports of `@cognite/aura/components/topbar`: `Topbar`, `TopbarLeft`, `TopbarIcon`, `TopbarBreadcrumbs`, `TopbarMetadata`, `TopbarCenter`, `TopbarRight`, `TopbarThemeSwitcher`, `TopbarAction`, and the `TopbarTheme` type.
+
+- **Share, Notifications and Atlas are not built-in.** Compose each from `TopbarAction` (`variant="ghost" size="icon-sm"` for Share / Notifications, `variant="secondary" size="sm"` with icon + "Atlas" for Atlas).
+- **Theme** is `TopbarThemeSwitcher` (`theme`, `onThemeChange`) — it renders the sun/moon trigger and Light/Dark radio menu itself.
+- **Atlas** has no built-in sidebar: its `onClick` opens the EOS sidebar via `sendAgentLayoutMode` (see `integrate-fusion-agent`). Aura has no Atlas icon; use the inline SVG below.
 
 ```tsx
-import { Topbar } from '@aura/topbar';
-import { Breadcrumb, BreadcrumbItem } from '@aura/topbar'; // adjust to actual exports
-// App + user Avatar: import from the Aura package / path Storybook documents for Topbar.
+import { Avatar, AvatarFallback, AvatarImage } from '@cognite/aura/components/avatar';
+// Also import BreadcrumbPage / BreadcrumbSeparator when an object is open
+import {
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+} from '@cognite/aura/components/breadcrumb';
+import {
+  Topbar,
+  TopbarAction,
+  TopbarBreadcrumbs,
+  TopbarIcon,
+  TopbarLeft,
+  TopbarRight,
+  TopbarThemeSwitcher,
+} from '@cognite/aura/components/topbar'; // also TopbarCenter / TopbarMetadata when used
+import { IconBell, IconShare } from '@cognite/aura/icons'; // re-exports Tabler icons
 import { useThemeMode } from '@/hooks/use-theme-mode';
+
+function AtlasIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 16 16" className="size-4" aria-hidden focusable="false">
+      <path
+        fill="currentColor"
+        d="M1 6.04A5.04 5.04 0 0 1 6.04 1h3.92a5.04 5.04 0 0 1-5.04 5.04zm14 3.92A5.04 5.04 0 0 1 9.96 15H6.04a5.04 5.04 0 0 1 5.04-5.04zm0 0a5.04 5.04 0 0 1-5.04-5.04V1A5.04 5.04 0 0 1 15 6.04zM6.04 15A5.04 5.04 0 0 1 1 9.96V6.04a5.04 5.04 0 0 1 5.04 5.04z"
+      />
+    </svg>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { mode, setTheme } = useThemeMode();
+  const api = useFusionAgentApi(); // the agent API from integrate-fusion-agent Step 2
 
   return (
     <>
-      <Topbar
-        // Left — application mark: Avatar small, fjord (verify Storybook props)
-        applicationIcon={
-          <Avatar size="small" colorway="fjord" src={appMarkSrc} alt="" />
-        }
-        breadcrumbs={
-          <Breadcrumb>
-            <BreadcrumbItem label="Application Name" href="/" />
-            {/* <BreadcrumbItem label={objectName} ... dropdown ... /> */}
-          </Breadcrumb>
-        }
+      <Topbar aria-label="Application top bar">
+        {/* Left — app mark → breadcrumbs → optional inline metadata */}
+        <TopbarLeft>
+          <TopbarIcon>
+            <AppMarkIcon />
+          </TopbarIcon>
+          <TopbarBreadcrumbs>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                {/* App name: a link only when an object is open; otherwise BreadcrumbPage */}
+                <BreadcrumbLink href="/">Application Name</BreadcrumbLink>
+              </BreadcrumbItem>
+              {/* When an object is open:
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>{objectName}</BreadcrumbPage></BreadcrumbItem> */}
+            </BreadcrumbList>
+          </TopbarBreadcrumbs>
+          {/* <TopbarMetadata>Updated 3 hours ago</TopbarMetadata> */}
+        </TopbarLeft>
 
-        // Inline metadata — optional string immediately after breadcrumb, left-aligned only
-        // breadcrumbMetadata="Updated 3 hours ago"
+        {/* Middle — optional Tabs (routes) OR Segmented control (modes); size small; omit if unused */}
+        {/* <TopbarCenter><Tabs … /></TopbarCenter> */}
 
-        // Middle — optional Tabs (routes) OR Segmented control (modes); size small; omit if unused
-        centerSlot={
-          null
-          // Example Tabs: <Tabs size="sm" ... />
-          // Example Segmented: <SegmentedControl size="sm" ... />
-        }
-
-        // Right strip — fixed order when each is visible: share → notifications → theme → atlas → avatar
-        // Theme: sun when light, moon when dark; Menu with Light mode / Dark mode + checkmark on active
-        // Storybook may still call this darkMode or split props differently — map menu choice to setTheme('light'|'dark').
-        trailingSlot={null}
-        systemActions={{
-          share: { visible: true },
-          notifications: { visible: true },
-          darkMode: {
-            visible: true,
-            mode, // 'light' | 'dark' — illustrative; use whatever resolvedTheme API Aura exposes
-            onSelectLight: () => setTheme('light'),
-            onSelectDark: () => setTheme('dark'),
-          },
-          atlas: { visible: true }, // EOS sidebar; context via integrate-fusion-agent
-          avatar: { visible: true, src: userPhotoSrc, alt: userName },
-        }}
-      />
+        {/* Right — fixed order: Share → Notifications → Theme → Atlas → user Avatar */}
+        <TopbarRight>
+          <TopbarAction variant="ghost" size="icon-sm" aria-label="Share"><IconShare /></TopbarAction>
+          <TopbarAction variant="ghost" size="icon-sm" aria-label="Notifications"><IconBell /></TopbarAction>
+          <TopbarThemeSwitcher theme={mode} onThemeChange={setTheme} />
+          <TopbarAction
+            variant="secondary"
+            size="sm"
+            aria-label="Atlas"
+            onClick={() => void api.sendAgentLayoutMode({ mode: 'sidebar' })} // see integrate-fusion-agent
+          >
+            <AtlasIcon />
+            Atlas
+          </TopbarAction>
+          <Avatar sizes="xsm">
+            <AvatarImage src={userPhotoSrc} alt={userName} />
+            <AvatarFallback>{userInitials}</AvatarFallback>
+          </Avatar>
+        </TopbarRight>
+      </Topbar>
       <main>{children}</main>
     </>
   );
 }
 ```
+
+Drop the controls the app does not need (Share, Notifications) — keep the order for the ones that remain.
 
 **Layout wrapper:** The parent element must allow the Topbar to be full-width and sticky:
 
@@ -173,7 +203,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 ## Additional resources
 
 - Full Topbar architecture rules: [RULES.md](RULES.md)
-- Aura Topbar Storybook: https://cognitedata.github.io/aura/storybook/?path=/docs/primitives-topbar--docs
-- Aura Breadcrumb Storybook: https://cognitedata.github.io/aura/storybook/?path=/docs/primitives-breadcrumb--docs
-- Aura Button Storybook: https://cognitedata.github.io/aura/storybook/?path=/docs/primitives-button--docs
-- Aura colors / dark mode tokens: https://cognitedata.github.io/aura/storybook/?path=/docs/foundations-colors--docs
+- Atlas wiring (`sendAgentLayoutMode`, context): `integrate-fusion-agent`
+- Aura package README (import paths, stylesheet setup): `@cognite/aura` on npm
+- Flows community components: https://cognitedata.github.io/flows-community-components/
