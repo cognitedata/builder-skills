@@ -99,6 +99,8 @@ grep -rn --include="*.ts" --include="*.tsx" -E "QueuedTaskRunner|cdfTaskRunner" 
 grep -rn --include="*.ts" --include="*.tsx" -E "429|Retry-After|exponential|backoff" src/
 ```
 
+`tygen.*` calls (for example `tygen.equipment.query`) from a committed `src/generated_types/` folder are valid DMS access: do not flag them as non-native SDK use, and do not review the generated files. Do flag hand-written view types or untyped `instances.*` calls when the app has a generated TyGen client it could use.
+
 Flag: `instances.list` for read-heavy UI that could be `query`/`search`; no limit/cursor; client-side filter of large results; no concurrency cap and no 429 handling.
 
 ### 1.5 Quality and testability (criteria 1.5, 1.6) — includes `code-quality`
