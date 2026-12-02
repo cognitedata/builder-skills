@@ -127,7 +127,7 @@ Do **not** copy any source bundle into the app and do **not** install `process`,
 
 ## Critical Rules
 
-- Drive the widget **imperatively** through `RevealWidgetController`, obtained via `setControllerRef`. Don't try to reconstruct Reveal's old declarative provider tree (`CacheProvider`/`RevealProvider`/`RevealCanvas`/`Reveal3DResources`) — that API belongs to the old copied-bundle approach and is not what this package exposes.
+- Drive the widget **imperatively** through `RevealWidgetController`, obtained via `setControllerRef`. The package exposes no declarative provider tree (`CacheProvider`/`RevealProvider`/`RevealCanvas`/`Reveal3DResources`), so don't build one.
 - `RevealWidget` wraps its own Reveal context internally — never nest it inside another provider from this package.
 - Dispose the previous controller class instance (`.dispose()` calling `.remove()` on tracked handles) inside `setControllerRef` before constructing a new one, and again when `widgetController` becomes `undefined` (unmount).
 - Resources passed to `addResource` must match the exact identifier shape for their `type`/`sourceType` combination (see [implementation.md](references/implementation.md)) — mixing classic and CDM fields is a type error.
