@@ -146,6 +146,8 @@ Flag: `any` / `as unknown as` in production; lint or `tsc` errors; `new CogniteC
 
 Per `code-quality`: **lint errors and production `any` are blocking** (Must Fix). Unreachable pages / unused files / large dead blocks are Must Fix (already 1.5).
 
+Optional: `code-quality` step 3b describes an advisory Energy State Analyzer scan for complexity and nesting. Run it only when requested or when the app has an `.esaconfig.json`; its findings are Should Fix / Nice to Have at most, never Must Fix, and never affect scoring on their own.
+
 ### Findings shape
 
 ```markdown
