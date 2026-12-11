@@ -1,6 +1,6 @@
 # Vite Configuration for @cognite/reveal-widget
 
-Unlike the old app-local copied-bundle approach, `@cognite/reveal-widget` is a regular published npm package. No `process`/`util`/`assert` polyfills, no `main.tsx` polyfill lines, and no `vite-plugin-node-polyfills` are needed.
+`@cognite/reveal-widget` is a regular published npm package. No `process`/`util`/`assert` polyfills, no `main.tsx` polyfill lines, and no `vite-plugin-node-polyfills` are needed.
 
 ## The only required setting: dedupe singletons
 
@@ -28,9 +28,9 @@ Note that `resolve.dedupe` only collapses multiple installed copies *of the same
 
 ## Nothing else to configure
 
-Do **not** carry over any of the following from an old copied-bundle Reveal integration when migrating to `@cognite/reveal-widget`:
+`@cognite/reveal-widget` needs none of the following. If the app has them from a copied-bundle Reveal integration, remove them when migrating:
 
-| Old requirement (copied-bundle approach) | Still needed for `@cognite/reveal-widget`? |
+| Setting | Needed for `@cognite/reveal-widget`? |
 |---|---|
 | `process` polyfill as the first lines of `main.tsx` | No |
 | `resolve.alias` for `util`, `assert`, `process` | No |
