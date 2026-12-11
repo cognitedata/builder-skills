@@ -99,7 +99,16 @@ grep -rn --include="*.ts" --include="*.tsx" -E "QueuedTaskRunner|cdfTaskRunner" 
 grep -rn --include="*.ts" --include="*.tsx" -E "429|Retry-After|exponential|backoff" src/
 ```
 
-`tygen.*` calls (for example `tygen.equipment.query`) from a committed `src/generated_types/` folder are valid DMS access: do not flag them as non-native SDK use, and do not review the generated files. Do flag hand-written view types or untyped `instances.*` calls when the app has a generated TyGen client it could use.
+`tygen.*` calls (for example `tygen.equipment.query`) from a committed `src/generated_types/` folder are valid DMS access: do not flag them as non-native SDK use, and do not review the generated files line by line. Do flag hand-written view types or untyped `instances.*` calls when the app has a generated TyGen client it could use.
+
+Generated files must not be hand-edited, so check that instead of reading them. For each `src/generated_types/<folder>/`, find the `tygen generate` command in the commit that added it (or in the app's docs). Then, if the CLI and CDF access are available, regenerate into a temporary folder and diff:
+
+```bash
+npx @cognite/cli@latest beta tygen generate --data-model <space:externalId:version> -o /tmp/tygen-check/<folder>
+diff -r src/generated_types/<folder> /tmp/tygen-check/<folder>
+```
+
+Any difference is a Should finding ("generated TyGen files differ from a fresh generate: regenerate, do not hand-edit"). A newer CLI can also change generated output, so report the CLI version you used and say when the differences look like a version change rather than a manual edit. If the command is not found or you cannot regenerate, say so as a gap; do not score it as clean. Also flag any commit that touches `src/generated_types/` together with unrelated app code.
 
 Flag: `instances.list` for read-heavy UI that could be `query`/`search`; no limit/cursor; client-side filter of large results; no concurrency cap and no 429 handling.
 

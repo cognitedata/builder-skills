@@ -29,7 +29,8 @@ npx @cognite/cli@latest beta tygen generate --data-model mySpace:myModel:v1
 - When the data-model reference is unknown, `cognite beta api datamodels list` lists the models.
 - Output goes to `src/generated_types/<externalId>/`: `index.ts` (the entry point), `types.ts`, `views.ts`, `tygen-views.ts`, `tygen-interface.ts`, `methods/` and `internal/`. Do not write application code there, and do not edit generated files.
 - Generating again into the same folder replaces it. To keep two versions of a model side by side, generate the second with `-o src/generated_types/<externalId>-<version>`.
-- Commit the generated output. After a data-model change, regenerate, inspect the diff, and run the app's typecheck and tests.
+- Commit the generated output, in its own commit, and put the exact `generate` command (with `--data-model` and `-o` if used) in the commit message. That makes the output reproducible, so a reviewer can regenerate it and diff. After a data-model change, regenerate, inspect the diff, and run the app's typecheck and tests.
+- If generated output looks wrong, change the data model or regenerate with a newer CLI. Never patch the files by hand: the next generate silently overwrites the patch.
 
 Generated code needs TypeScript 5.4 or later.
 
