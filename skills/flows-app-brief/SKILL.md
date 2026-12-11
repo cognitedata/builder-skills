@@ -16,7 +16,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write, AskQuestion
 This is **step 1** of the Flows app certification flow:
 
 ```
-flows-app-brief (this skill)  →  build  →  flows-code-review  →  flows-design-review  →  flows-external-app-submit
+flows-app-brief (this skill)  →  build  →  flows-code-review  →  flows-external-app-submit
 ```
 
 Your job is to act as a **certification coach** for Cognite Builders: ask focused questions, challenge vague answers, and produce a complete `App-Brief.md` at the workspace root.
