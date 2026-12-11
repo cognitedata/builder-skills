@@ -57,6 +57,14 @@ Optionally, run **flows-design-review** (manual design quality assessment, 10 qu
 | **setup-flows-auth** | Migrates React apps to Flows auth or adds DuneAuthProvider |
 | **hide-show-shell** | Hides/reveals the Fusion sidebar + topbar for full-screen app-only mode via `api.setHideShell()`, with best practices for always giving users a way back |
 | **handle-startup-state** | Reads `initialState` from `connectToHostApp()` on mount — deep links, shareable URLs, and host-provided startup arguments — with safe parsing, defaults merging, and optional `syncInternalState` write-back |
+| **aura-review** | Scans an app's source for Aura vs. custom components and off-system Aura styling; runs unattended (CI-friendly) and writes `aura-review/review.json` |
+| **create-agent** | Scaffolds a new Atlas agent project — `agent.yaml`, `README.md`, and a starter `eval/cases.yaml` |
+| **dependencies-audit** | Finds and fixes vulnerable, outdated, deprecated, and license-problematic dependencies |
+| **test-coverage** | Configures tooling and writes missing tests to meet the 80% line-coverage gate |
+| **graph-viewer** | Embeds the reusable CDF graph viewer (`useGraphViewer`) to visualize data model relationships and instances |
+| **reveal-3d** | Integrates `@cognite/reveal-widget` for an interactive Reveal 3D viewer (CAD, point cloud, 360 images) |
+| **use-topbar** | Wires the Aura Topbar — breadcrumbs, tabs, right strip, theme, and the Atlas launcher that opens the EOS sidebar |
+| **integrate-todo-list** | TodoWrite panel for an already-approved in-app `useAtlasChat` UI (new AI features use `integrate-fusion-agent`) |
 | **design** | Aura UI — components and tokens, layouts, UX copy, forms/async feedback, accessibility (`skills/design/`) |
 
 ## Contributing
