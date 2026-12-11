@@ -18,15 +18,16 @@ allowed-tools: Read, Glob, Grep, Bash, Write, AskQuestion
 
 # Flows Design Review
 
-This is **step 3** of the Flows app certification flow:
+This is an **optional self-review** step alongside the Flows app certification flow. It is not required for submission:
 
 ```
-flows-app-brief  →  build  →  flows-code-review  →  flows-design-review (this skill)  →  flows-external-app-submit
+flows-app-brief  →  build  →  flows-code-review  →  flows-external-app-submit
+                                   (optional: flows-design-review, this skill)
 ```
 
 This is the **manual design quality assessment** described in
 [docs.cognite.com/cdf/flows/guides/quality-guidelines](https://docs.cognite.com/cdf/flows/guides/quality-guidelines).
-Target overall average: **3.8 or higher** to be launch-ready.
+Recommended target overall average: **3.8 or higher**. `flows-external-app-submit` does not check this report.
 
 ## Operating rules
 
@@ -364,12 +365,12 @@ Create `reviews/design-review/feedback-round-<N>/design-review-report.md` with t
 - ...
 ```
 
-The `Average score:` line must be machine-readable in exactly that format — `flows-external-app-submit` parses it.
+The `Average score:` line must be machine-readable in exactly that format — the report stays machine-readable for tooling and reviewers.
 
 ## Step 6 — Print the gate status
 
 After writing, print to the terminal:
 - The average score
 - The quality level
-- Whether the result meets the `flows-external-app-submit` gate (≥ 3.8)
-- If below 3.8, instruct the user to fix Must Fix and Should Fix items and re-run this skill in a new feedback round.
+- Whether the result meets the recommended target (≥ 3.8). This is advisory only; it does not gate submission.
+- If below 3.8, suggest the user to fix Must Fix and Should Fix items and re-run this skill in a new feedback round.

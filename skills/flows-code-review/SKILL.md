@@ -6,7 +6,7 @@ description: >-
   under reviews/code-review/feedback-round-<N>/. Use when the user asks for a
   Flows code review, technical review, pre-submit review, app certification
   code review, or "run flows-code-review". Re-run until 0 open Must Fix items
-  remain before moving on to flows-design-review.
+  remain before moving on to flows-external-app-submit.
 allowed-tools: Read, Glob, Grep, Bash, Write
 ---
 
@@ -15,7 +15,7 @@ allowed-tools: Read, Glob, Grep, Bash, Write
 This skill is the **local runner** for the technical review step:
 
 ```
-flows-app-brief  →  build  →  flows-code-review (this skill, repeat until clean)  →  flows-design-review  →  flows-external-app-submit
+flows-app-brief  →  build  →  flows-code-review (this skill, repeat until clean)  →  flows-external-app-submit
 ```
 
 **Checks and scoring live in `flows-review-checks`.** Do not copy them here. Do not score from memory. Do not substitute `test-coverage` or other **fix** skills for the review bar.
@@ -108,4 +108,4 @@ Nice Fix open: <n>
 
 ## When to stop
 
-Re-run this skill until `Must Fix open: 0` in the latest round’s `code-review-report.md`. Only then proceed to `flows-design-review`.
+Re-run this skill until `Must Fix open: 0` in the latest round’s `code-review-report.md`. Only then proceed to `flows-external-app-submit`.
