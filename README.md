@@ -59,6 +59,12 @@ Optionally, run **flows-design-review** (manual design quality assessment, 10 qu
 | **handle-startup-state** | Reads `initialState` from `connectToHostApp()` on mount — deep links, shareable URLs, and host-provided startup arguments — with safe parsing, defaults merging, and optional `syncInternalState` write-back |
 | **design** | Aura UI — components and tokens, layouts, UX copy, forms/async feedback, accessibility (`skills/design/`) |
 
+## Optional tools
+
+| Tool | Use | Notes |
+|------|-----|-------|
+| [Energy State Analyzer](https://github.com/cardamomcode/energy-state-analyzer) | Complexity, nesting, and readability scan of `.ts`/`.tsx` files | Third-party (MIT), advisory only. Referenced from `code-quality` step 3b with a pinned version. Findings are never Must Fix. Upstream also ships an agent skill (`npx skills add cardamomcode/energy-state-analyzer --skill energy-state-analyzer`) for authoring code that scans clean — install it yourself if you want it; it is not bundled here. |
+
 ## Contributing
 
 Add a new skill by creating a `skills/<name>/SKILL.md` file with proper frontmatter:

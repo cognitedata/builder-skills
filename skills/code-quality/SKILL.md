@@ -148,6 +148,24 @@ Flag every component file over **150 lines**. For each, read it and check:
 
 Apply the split only when it creates a genuinely cleaner separation — do not split for the sake of line count alone. A well-named 200-line component is better than three poorly-named 60-line ones.
 
+### 3b — Optional: Energy State Analyzer (recommended, not required)
+
+[Energy State Analyzer](https://github.com/cardamomcode/energy-state-analyzer) is a third-party, MIT-licensed CLI that measures cyclomatic and cognitive complexity, nesting depth, oversized blocks, parameter count, magic numbers/strings, and primitive obsession in `.ts`/`.tsx` files. Use it as a **second opinion** on the files you flagged above — line count alone is a weak signal.
+
+Only run this step if the user wants it or the project already uses it (look for an `.esaconfig.json`). Skip it silently if `npx` or network access is unavailable. Always pin the version:
+
+```bash
+npx energy-state-analyzer@2.0.0 <changed .ts/.tsx files> --report json
+```
+
+- Respect the project's `.esaconfig.json` thresholds if present; do not weaken them to pass.
+- JSON locations are zero-based. Exit `1` means blocking findings **or** an analysis failure — read stdout and stderr.
+- Report **high** findings as Should Fix and **medium/low** as Nice to Have. These findings are **never** Must Fix and never block a review on their own.
+- Triage each finding as valid, an intentional exception, or a tool problem. Fix valid ones without changing behavior. If the "compliant" refactor makes the code less readable, keep the better code and say so — same rule as the line-count guidance above.
+- Do not install it as a project dependency or add it to CI as part of a review.
+
+For an agent that writes code and wants to self-check against it, the upstream project ships its own skill: `npx skills add cardamomcode/energy-state-analyzer --skill energy-state-analyzer`. Do not copy that skill into this repo.
+
 ---
 
 ## Step 4 — Find and remove duplicate logic (DRY)
