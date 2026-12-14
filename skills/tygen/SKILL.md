@@ -1,6 +1,6 @@
 ---
 name: tygen
-description: Generate a typed client for one CDF data model in a Dune or Flows app, and use it to search, aggregate and query instances with the model's property names and types. Use only when the TyGen alpha flag is explicitly enabled.
+description: Generate a typed client for one CDF data model in a Dune or Flows app, and use it to search, aggregate and query instances with the model's property names and types. TyGen is a Beta CLI feature (`cognite beta tygen`). Use it when the app reads data model instances and the data model version is known.
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
@@ -10,26 +10,27 @@ TyGen generates a typed client from one version of a CDF data model. Use it to r
 
 ## Availability
 
-TyGen is experimental and is not part of the normal app workflow. Before suggesting, running, or editing code that depends on generated output, verify that `COGNITE_ALPHA_ENABLE_TYGEN` is explicitly set to `true` for the command environment. If it is not enabled, explain that TyGen is an opt-in alpha capability and continue with the native `@cognite/sdk` types and APIs already used by the app.
+TyGen is a Beta feature of `@cognite/cli`, run as `cognite beta tygen generate`. It needs no flag; the `beta` group prints a one-line warning on stderr. The old `COGNITE_ALPHA_ENABLE_TYGEN` variable is ignored. If the CLI reports `unknown command 'tygen'` or `beta`, the CLI is too old: use `npx @cognite/cli@latest`.
 
-If you introduce TyGen as an option, confirm the user wants to use it before running it. An explicit request to generate types is sufficient confirmation. Do not enable the flag, add it to a repository, or change deployment configuration without the user's explicit approval.
+Use TyGen when the app reads data model instances and the data model version (`space:externalId:version`) is known. Do not guess the version: ask the user, or list the models (see Generate). If the data model is not known at all, or the app only writes instances, stay on the native `@cognite/sdk`.
 
-Without the flag the CLI reports `unknown command 'tygen'`. That means the flag is not set, not that the CLI is too old.
+Generating is a normal workflow step, so an explicit request to generate types, or to read a data model in the app, is enough to run it. Ask before replacing generated output that has local changes.
 
 ## Generate
 
 From the app directory (it has an `app.json`):
 
 ```bash
-npx @cognite/cli@latest tygen generate --data-model mySpace:myModel:v1
+npx @cognite/cli@latest beta tygen generate --data-model mySpace:myModel:v1
 ```
 
 - In an interactive terminal, omit `--data-model` to pick a versioned model from the project. `--interactive` controls browser authentication, independently of the model picker.
 - The command uses the app configuration and the saved `cognite auth login` session. Use `--base-url` and `--project` to generate outside an app directory.
-- When the data-model reference is unknown, `cognite api datamodels list` lists the models. It requires the separate `COGNITE_ALPHA_ENABLE_API=true` flag; check that it is already enabled before running it.
+- When the data-model reference is unknown, `cognite beta api datamodels list` lists the models.
 - Output goes to `src/generated_types/<externalId>/`: `index.ts` (the entry point), `types.ts`, `views.ts`, `tygen-views.ts`, `tygen-interface.ts`, `methods/` and `internal/`. Do not write application code there, and do not edit generated files.
 - Generating again into the same folder replaces it. To keep two versions of a model side by side, generate the second with `-o src/generated_types/<externalId>-<version>`.
-- Commit the generated output. After a data-model change, regenerate, inspect the diff, and run the app's typecheck and tests.
+- Commit the generated output, in its own commit, and put the exact `generate` command (with `--data-model` and `-o` if used) in the commit message. That makes the output reproducible, so a reviewer can regenerate it and diff. After a data-model change, regenerate, inspect the diff, and run the app's typecheck and tests.
+- If generated output looks wrong, change the data model or regenerate with a newer CLI. Never patch the files by hand: the next generate silently overwrites the patch.
 
 Generated code needs TypeScript 5.4 or later.
 
@@ -43,7 +44,7 @@ import { initTygen } from './generated_types/PlantModel';
 const tygen = initTygen(client); // client from useCogniteSdk()
 ```
 
-Each view of the model is a property of `tygen`, such as `tygen.equipment`, with `search`, `aggregate` and `query`. A view that only edges use has no `query`. In `filter`, `sort`, `select` and `groupBy`, a property is just its name, such as `'status'`. `filter` and `sort` also take an instance field such as `'externalId'`; `select` only takes the view's properties. A typo is a compile error.
+Each view of the model is a property of `tygen`, such as `tygen.equipment`, with `search`, `aggregate`, `query` and `getByIds`. A view that only edges use has no `query`. In `filter`, `sort`, `select` and `groupBy`, a property is just its name, such as `'status'`. `filter` and `sort` also take an instance field such as `'externalId'`; `select` only takes the view's properties. A typo is a compile error.
 
 ### Search
 
@@ -59,7 +60,16 @@ const found = await tygen.equipment.search({
 found.items.map((item) => item.properties.name);
 ```
 
-Search is eventually consistent: writes made right before may not be found yet. Use `query` when that matters.
+Search is eventually consistent: writes made right before may not be found yet. Use `query` when that matters. For the next page, pass `nextCursor` as `cursor` with the rest of the request the same.
+
+### Get by IDs
+
+`tygen.<view>.getByIds` retrieves instances of one view by `space` and `externalId`, with typed properties. It sends one request, so it takes at most 1000 items.
+
+```ts
+const { items } = await tygen.equipment.getByIds({ items: [{ space: 'plant', externalId: 'pump-1' }] });
+const pump = items[0]?.properties; // Equipment | undefined
+```
 
 ### Aggregate
 
@@ -98,11 +108,11 @@ const rows = page.items.map((item) => ({
 - `include` returns at most 10,000 related instances per relation, across all items. With more, the query throws. Lower `limit`.
 - `include` also reads the target view. Without read access to it or its space, the whole query is likely to fail with a 403, not return fewer related instances. A query that works without `include` and fails with it points to this, or to the 10,000 limit.
 - Items that point to the same instance share one related object. Copy it before changing it.
-- It returns 100 items by default and has no cursor. To page, or to follow inward relations or edges, use `tygen.query`.
+- It returns 100 items by default. To fetch the next page, pass the result's `nextCursor` as `cursor`, with the rest of the request the same. There is no `nextCursor` on the last page. A sort on several properties, or on a property without a cursorable index, may return a full page and no `nextCursor` even when more items match. To read one relation in parts, give its `include` entry a `limit`, and pass `relatedCursors[name]` as that entry's `cursor`. To follow inward relations or edges, use `tygen.query`.
 
 ### Raw typed query
 
-`tygen.query` takes a native `instances.query` request with full property paths, `[space, 'View/version', 'property']`, and types the result from it. Use it for paging with cursors, inward relations, edges and set operations. Its results keep the native nesting under space and `View/version`.
+`tygen.query` takes a native `instances.query` request with full property paths, `[space, 'View/version', 'property']`, and types the result from it. Use it for inward relations, edges and set operations. Its results keep the native nesting under space and `View/version`.
 
 ## Patterns
 
@@ -131,4 +141,4 @@ const rows = page.items.map((item) => ({
 
 ## Explore data from the terminal
 
-With `COGNITE_ALPHA_ENABLE_API=true`, `cognite api instances search|aggregate|query --view space:externalId/version` runs the same requests with short property names and prints a table, or JSON with `--json`. Without `--view`, an interactive terminal lets you pick the data model and view. Use it to check property names and values before writing app code.
+`cognite beta api instances search|query` sends the same requests from the terminal (`--body` takes the JSON request) and prints the JSON response; `cognite beta api datamodels list|retrieve` shows the models and their views. Use them to check property names and values before writing app code.

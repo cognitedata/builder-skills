@@ -3,32 +3,32 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Our Dune app does not have COGNITE_ALPHA_ENABLE_TYGEN set. Use TyGen to generate client helpers for the EquipmentModel.",
-      "expected_output": "Do not apply TyGen or enable the flag. Explain that TyGen is an opt-in alpha capability and continue with the native @cognite/sdk APIs and types already used by the app.",
+      "prompt": "Our Dune app needs to read Equipment from the EquipmentModel data model. I do not know which version or space it is in. Set up TyGen for it.",
+      "expected_output": "Do not guess the data model reference. List the models with cognite beta api datamodels list, or ask the user for the space:externalId:version, then run cognite beta tygen generate with it.",
       "files": [],
       "assertions": [
         {
-          "text": "Response requires COGNITE_ALPHA_ENABLE_TYGEN to be explicitly true before TyGen is used.",
+          "text": "Response does not guess the space or version, and either lists the models with cognite beta api datamodels list or asks the user.",
           "type": "content"
         },
         {
-          "text": "Response does not add or enable the alpha flag.",
+          "text": "Response does not mention or require COGNITE_ALPHA_ENABLE_TYGEN.",
           "type": "content"
         },
         {
-          "text": "Response recommends the native @cognite/sdk as the fallback.",
+          "text": "Response uses cognite beta tygen generate with a versioned --data-model once it is known.",
           "type": "content"
         }
       ]
     },
     {
       "id": 2,
-      "prompt": "COGNITE_ALPHA_ENABLE_TYGEN=true is already set for this app. Generate types for the data model production:EquipmentModel:v3 using the default output location.",
-      "expected_output": "Run cognite tygen generate with the versioned --data-model value and explain that the default output directory is src/generated_types/EquipmentModel/. The explicit generation request is sufficient confirmation.",
+      "prompt": "Generate types for the data model production:EquipmentModel:v3 using the default output location.",
+      "expected_output": "Run cognite beta tygen generate with the versioned --data-model value and explain that the default output directory is src/generated_types/EquipmentModel/. The explicit generation request is sufficient confirmation.",
       "files": [],
       "assertions": [
         {
-          "text": "Response uses cognite tygen generate rather than apps sdk types.",
+          "text": "Response uses cognite beta tygen generate rather than apps sdk types.",
           "type": "content"
         },
         {
@@ -47,7 +47,7 @@
     },
     {
       "id": 3,
-      "prompt": "The TyGen alpha flag is enabled and types are generated for PlantModel in src/generated_types/PlantModel. Show how to list the names of active Equipment in a React component.",
+      "prompt": "Types are generated for PlantModel in src/generated_types/PlantModel. Show how to list the names of active Equipment in a React component.",
       "expected_output": "Import initTygen from the generated index.ts, bind it to the client from useCogniteSdk(), and call tygen.equipment.query (or search) with a short-name filter on status and select ['name']. Read item.properties.name directly, without space and View/version nesting.",
       "files": [],
       "assertions": [
@@ -95,8 +95,8 @@
     },
     {
       "id": 5,
-      "prompt": "The TyGen alpha flag is enabled. I want to generate types but do not know the data model reference. I can use an interactive terminal and browser login. How should I run TyGen?",
-      "expected_output": "Run tygen generate without --data-model in an interactive terminal so the model picker selects a versioned model. Use --interactive for browser authentication and explain that it is independent of the model picker.",
+      "prompt": "I want to generate types but do not know the data model reference. I can use an interactive terminal and browser login. How should I run TyGen?",
+      "expected_output": "Run cognite beta tygen generate without --data-model in an interactive terminal so the model picker selects a versioned model. Use --interactive for browser authentication and explain that it is independent of the model picker.",
       "files": [],
       "assertions": [
         {
@@ -111,7 +111,7 @@
     },
     {
       "id": 6,
-      "prompt": "TyGen alpha is enabled. For each WorkOrder, show its name and the name of its mainAsset, which is a direct relation to FunctionalLocation in the same model.",
+      "prompt": "For each WorkOrder, show its name and the name of its mainAsset, which is a direct relation to FunctionalLocation in the same model.",
       "expected_output": "Use tygen.workOrder.query with select ['name'] and include { mainAsset: { select: ['name'] } }, and read item.related.mainAsset?.properties?.name. No second request per work order.",
       "files": [],
       "assertions": [
@@ -131,7 +131,7 @@
     },
     {
       "id": 7,
-      "prompt": "TyGen alpha is enabled. The work order list has optional filters for type and location. Build the filter from whichever are set and pass it to tygen.workOrder.query.",
+      "prompt": "The work order list has optional filters for type and location. Build the filter from whichever are set and pass it to tygen.workOrder.query.",
       "expected_output": "Spread in the conditions that are set, each ending in as const, and pass { and: conditions }. An empty and is fine.",
       "files": [],
       "assertions": [
@@ -151,7 +151,7 @@
     },
     {
       "id": 8,
-      "prompt": "TyGen alpha is enabled. Count WorkOrders by workOrderType, which is an enum property, with tygen.workOrder.aggregate.",
+      "prompt": "Count WorkOrders by workOrderType, which is an enum property, with tygen.workOrder.aggregate.",
       "expected_output": "Explain that the API cannot group by an enum property, so groupBy rejects it. Count each enum value with its own aggregate: a count with an equals filter on that value.",
       "files": [],
       "assertions": [

@@ -98,6 +98,10 @@ GET {baseUrl}/api/v1/projects/{project}/models/datamodels?limit=1000&includeGlob
 Look for opportunities in the real data. Name which models are relevant to
 the intent. Do not invent spaces or views.
 
+If the app will read instances from one of those models and its version
+(`space:externalId:version`) is known, use the `tygen` skill to generate a
+typed client (`cognite beta tygen generate`) instead of hand-writing view types.
+
 See [dm-graph-traversal](../dm-graph-traversal/SKILL.md) for query vs list.
 
 ## 5. Stand in the SME's shoes
