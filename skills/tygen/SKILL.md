@@ -1,6 +1,6 @@
 ---
 name: tygen
-description: Default way to read CDF data model (DMS) instances from TypeScript. Read this BEFORE writing code that searches, retrieves, lists, aggregates or queries instances with `@cognite/sdk` (`client.instances.*`), including a function that is handed a `CogniteClient`, and including core models such as `cdf_cdm:CogniteCore:v1`. TyGen (`cognite beta tygen generate`, Beta) generates a typed client for the data model, with plain property names and typed results, instead of hand-written `properties[space]['View/version']` access.
+description: Typed client for reading CDF data model (DMS) instances in TypeScript apps. Use it when app code searches, retrieves, lists, aggregates or queries instances with `@cognite/sdk` (`client.instances.*`), including in a function that is handed a `CogniteClient`, and for core models such as `cdf_cdm:CogniteCore:v1`. TyGen (`cognite beta tygen generate`, Beta) generates a client with plain property names and typed results, instead of hand-written `properties[space]['View/version']` access.
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
@@ -14,7 +14,7 @@ TyGen is a Beta feature of `@cognite/cli`, run as `cognite beta tygen generate`.
 
 ## When to use
 
-Use TyGen for every read of data model instances: search, get by IDs, aggregate and query. Stay on the native `@cognite/sdk` only for writes, unfiltered `instances.list`, and requests TyGen cannot express (see Known API limits); even then, pass generated view references to it.
+Prefer TyGen for reading data model instances in app code: search, get by IDs, aggregate and query. The native `@cognite/sdk` is fine for writes, one-off scripts, unfiltered `instances.list`, and requests TyGen cannot express (see Known API limits); with a generated client, pass its view references to it. TyGen is Beta, so expect changes.
 
 If the data model isn't named, find it instead of falling back: `cognite beta api datamodels list` lists the project's models, including global ones such as `cdf_cdm:CogniteCore:v1`. Pick the model whose views the code reads. Do not guess a version; ask the user only when several models fit and you can ask.
 
@@ -153,7 +153,7 @@ const rows = page.items.map((item) => ({
 - The query API rejects `in` on an enum property. Use `equals`, or an `or` of `equals`.
 - The API cannot traverse a list of direct relations inwards.
 - Reverse relations and edges are not in the per-view types; use `tygen.query`.
-- A filtered `instances.list` on one view is a `tygen.<view>.query` with the same `filter`; use that. Unfiltered `instances.list` and writes stay on the native `@cognite/sdk`. Pass generated view references to it (`sources: [{ source: EquipmentView }]`).
+- A filtered `instances.list` on one view is a `tygen.<view>.query` with the same `filter`. Unfiltered `instances.list` and writes stay on the native `@cognite/sdk`. Pass generated view references to it (`sources: [{ source: EquipmentView }]`).
 
 ## Explore data from the terminal
 

@@ -39,7 +39,7 @@ Heuristic:
 
 - "If this read needs graph context, it is a query."
 
-TyGen: when code reads instances, use the `tygen` skill instead of hand-writing the request and result types. If the data model version (`space:externalId:version`) isn't known, the `tygen` skill shows how to find it. `tygen.<view>.query` covers one view with filters on a related instance and `include` for direct relations. Fall back to `tygen.query` or native `instances.query` for inward relations, edges and set operations.
+TyGen: when app code reads instances, prefer the `tygen` skill over hand-writing the request and result types. If the data model version (`space:externalId:version`) isn't known, the `tygen` skill shows how to find it. `tygen.<view>.query` covers one view with filters on a related instance and `include` for direct relations. Fall back to `tygen.query` or native `instances.query` for inward relations, edges and set operations.
 
 ---
 
