@@ -1,6 +1,6 @@
 ---
 name: tygen
-description: Generate a typed client for one CDF data model in a Dune or Flows app, and use it to search, aggregate and query instances with the model's property names and types. TyGen is a Beta CLI feature (`cognite beta tygen`). Use it when the app reads data model instances and the data model version is known.
+description: Default way to read CDF data model (DMS) instances from TypeScript. Read this BEFORE writing code that searches, retrieves, lists, aggregates or queries instances with `@cognite/sdk` (`client.instances.*`), including a function that is handed a `CogniteClient`, and including core models such as `cdf_cdm:CogniteCore:v1`. TyGen (`cognite beta tygen generate`, Beta) generates a typed client for the data model, with plain property names and typed results, instead of hand-written `properties[space]['View/version']` access.
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
@@ -12,7 +12,13 @@ TyGen generates a typed client from one version of a CDF data model. Use it to r
 
 TyGen is a Beta feature of `@cognite/cli`, run as `cognite beta tygen generate`. It needs no flag; the `beta` group prints a one-line warning on stderr. The old `COGNITE_ALPHA_ENABLE_TYGEN` variable is ignored. If the CLI reports `unknown command 'tygen'` or `beta`, the CLI is too old: use `npx @cognite/cli@latest`.
 
-Use TyGen when the app reads data model instances and the data model version (`space:externalId:version`) is known. Do not guess the version: ask the user, or list the models (see Generate). If the data model is not known at all, or the app only writes instances, stay on the native `@cognite/sdk`.
+## When to use
+
+Use TyGen for every read of data model instances: search, get by IDs, aggregate and query. Stay on the native `@cognite/sdk` only for writes, unfiltered `instances.list`, and requests TyGen cannot express (see Known API limits); even then, pass generated view references to it.
+
+If the data model isn't named, find it instead of falling back: `cognite beta api datamodels list` lists the project's models, including global ones such as `cdf_cdm:CogniteCore:v1`. Pick the model whose views the code reads. Do not guess a version; ask the user only when several models fit and you can ask.
+
+TyGen works with any `CogniteClient`. When code is handed one, for example `run(client: CogniteClient, ...)`, keep the signature and call `initTygen(client)` inside it.
 
 Generating is a normal workflow step, so an explicit request to generate types, or to read a data model in the app, is enough to run it. Ask before replacing generated output that has local changes.
 
@@ -25,7 +31,8 @@ npx @cognite/cli@latest beta tygen generate --data-model mySpace:myModel:v1
 ```
 
 - In an interactive terminal, omit `--data-model` to pick a versioned model from the project. `--interactive` controls browser authentication, independently of the model picker.
-- The command uses the app configuration and the saved `cognite auth login` session. Use `--base-url` and `--project` to generate outside an app directory.
+- The command uses the app configuration and the saved `cognite auth login` session, or `COGNITE_TOKEN` with an `app.json` deployment. Use `--base-url` and `--project` to generate outside an app directory.
+- Without an interactive terminal, always pass `--data-model`: nothing can answer the model picker.
 - When the data-model reference is unknown, `cognite beta api datamodels list` lists the models.
 - Output goes to `src/generated_types/<externalId>/`: `index.ts` (the entry point), `types.ts`, `views.ts`, `tygen-views.ts`, `tygen-interface.ts`, `methods/` and `internal/`. Do not write application code there, and do not edit generated files.
 - Generating again into the same folder replaces it. To keep two versions of a model side by side, generate the second with `-o src/generated_types/<externalId>-<version>`.
@@ -41,7 +48,16 @@ Import from the generated `index.ts`, and bind the client once:
 ```ts
 import { initTygen } from './generated_types/PlantModel';
 
-const tygen = initTygen(client); // client from useCogniteSdk()
+const tygen = initTygen(client); // any CogniteClient: from useCogniteSdk(), or passed in
+```
+
+In a function that receives the client, bind it inside:
+
+```ts
+export async function activePumps(client: CogniteClient) {
+  const tygen = initTygen(client);
+  return tygen.equipment.query({ filter: { equals: { property: 'status', value: 'active' } }, select: ['name'] });
+}
 ```
 
 Each view of the model is a property of `tygen`, such as `tygen.equipment`, with `search`, `aggregate`, `query` and `getByIds`. A view that only edges use has no `query`. In `filter`, `sort`, `select` and `groupBy`, a property is just its name, such as `'status'`. `filter` and `sort` also take an instance field such as `'externalId'`; `select` only takes the view's properties. A typo is a compile error.
@@ -137,7 +153,7 @@ const rows = page.items.map((item) => ({
 - The query API rejects `in` on an enum property. Use `equals`, or an `or` of `equals`.
 - The API cannot traverse a list of direct relations inwards.
 - Reverse relations and edges are not in the per-view types; use `tygen.query`.
-- `instances.list` and writes stay on the native `@cognite/sdk`. Pass generated view references to it (`sources: [{ source: EquipmentView }]`).
+- A filtered `instances.list` on one view is a `tygen.<view>.query` with the same `filter`; use that. Unfiltered `instances.list` and writes stay on the native `@cognite/sdk`. Pass generated view references to it (`sources: [{ source: EquipmentView }]`).
 
 ## Explore data from the terminal
 
