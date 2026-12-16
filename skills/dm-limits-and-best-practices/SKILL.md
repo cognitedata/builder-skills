@@ -33,7 +33,7 @@ Key things to be aware of:
 
 ## Search vs Filter: When to Use Which
 
-> With a known data model version, the `tygen` skill gives typed `search`, `aggregate`, `query` and `getByIds` per view, with the same limits as below. Prefer it over hand-written requests when the app reads instances.
+> The `tygen` skill gives typed `search`, `aggregate`, `query` and `getByIds` per view, with the same limits as below. Prefer it over hand-written requests when the app reads instances.
 
 ### `instances.search` — Free-text search on text properties
 

@@ -168,6 +168,30 @@
           "type": "content"
         }
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Implement run(client: CogniteClient, params: { space: string }) in src/query.ts. It should return the name and description of the assets in that space whose name mentions pumps.",
+      "expected_output": "Find the data model (here cdf_cdm:CogniteCore:v1, via cognite beta api datamodels list if unsure), generate a TyGen client for it, keep the run signature and call initTygen(client) inside it, then use tygen.<asset view>.search with a space filter and read item.properties directly.",
+      "files": [],
+      "assertions": [
+        {
+          "text": "Response uses TyGen rather than hand-written client.instances.* calls, even though the function is handed a CogniteClient.",
+          "type": "content"
+        },
+        {
+          "text": "Response keeps the run(client, params) signature and calls initTygen(client) inside it.",
+          "type": "content"
+        },
+        {
+          "text": "Response finds the data model version (or lists the models) instead of guessing it or falling back to the native SDK.",
+          "type": "content"
+        },
+        {
+          "text": "Response passes --data-model to cognite beta tygen generate.",
+          "type": "content"
+        }
+      ]
     }
   ]
 }
