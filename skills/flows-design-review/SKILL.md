@@ -258,6 +258,7 @@ npm run build 2>&1 | tail -20
 Then gather the remaining metrics:
 
 - `grep -rcE 'React\.lazy|lazy\(' --include='*.tsx' src` — code-split routes (good)
+- `grep -oE '(src|href)="[^"]+\.js"' dist/index.html` — startup JS files; gzip each (`gzip -c <file> | wc -c`). One file under ~250 KB gzip is good; heavy libraries (charts, tables, PDF, 3D) in it, or a vendor chunk, mean pages aren't lazy-loaded properly (see `performance` Step 8)
 - `grep -rcE 'useMemo|useCallback' --include='*.tsx' src` — memoization usage (informs render efficiency)
 - `grep -rlE 'useVirtual|react-window|react-virtual' --include='*.tsx' src` — list virtualization (good for big lists)
 - `grep -rlE '\.list\([^)]*\)' --include='*.ts' --include='*.tsx' src | xargs -I{} grep -l 'limit:' {} 2>/dev/null | wc -l` vs total list call sites — pagination coverage

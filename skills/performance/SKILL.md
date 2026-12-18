@@ -1,6 +1,6 @@
 ---
 name: performance
-description: "MUST be used when fixing Flows app performance — re-renders, query patterns, pagination, unbounded fetches, LLM-over-query-results, bundles, memory leaks. Measure before and after. Triggers: performance, slow, laggy, optimize, re-render, bundle size, CDF query, virtualize, chat completions, LLM cost."
+description: "MUST be used when fixing Flows app performance — re-renders, query patterns, pagination, unbounded fetches, LLM-over-query-results, bundles, memory leaks. Measure before and after. Triggers: performance, slow, laggy, optimize, re-render, bundle size, lazy loading, React.lazy, code splitting, manualChunks, vendor chunk, startup bundle, CDF query, virtualize, chat completions, LLM cost."
 allowed-tools: Read, Glob, Grep, Shell, Write
 metadata:
   argument-hint: "[file, component, or area to optimize — e.g. 'src/components/AssetTable.tsx']"
@@ -378,27 +378,96 @@ return (
 
 ## Step 8 — Find and fix missing code splitting
 
-Follow the [lazy-loading](../lazy-loading/SKILL.md) skill for the full rules: which pages to lazy-load, keeping heavy libraries out of startup, which `vite.config.ts` options to avoid (vendor chunks, `manualChunks`), and the build test that verifies it. The summary:
+Keep the code the app needs before its first render small, and load everything else when the user opens it. The split comes from **app code** (`React.lazy` + `import()`), not from build config: the template's default `vite.config.ts` already puts each `import()` in its own file and leaves it out of `index.html`. Most mistakes come from build options that undo that.
 
-Read the router setup and identify routes that are imported statically but not shown on the landing page.
+Measured on one Flows app (React 18, Vite 7, Aura, `@cognite/app-sdk`) with a landing page and two heavier pages, Charts (echarts) and Table (`@tanstack/react-table`). Sizes are gzip, from builds; load times were not measured.
 
-**For each statically imported heavy page, convert to lazy import with `React.lazy()` and `Suspense`:**
+| Variant | Startup JS | Loaded later |
+|---|---|---|
+| No lazy loading | 571 KB, 1 file | none |
+| Vendor chunk, no lazy loading | 569 KB, 2 files | none |
+| Lazy loading + vendor chunk | 176 KB, 2 files | 394 KB, 2 files |
+| **Lazy loading, default Vite config** | **176 KB, 1 file** | 394 KB, 2 files |
+| Lazy loading, lazy pages merged into one file | 176 KB, 1 file | 394 KB, 1 file |
+
+### 8a — Lazy-load every page except the landing page
+
+Read the router setup (usually `src/App.tsx` or `src/routes.tsx`) and find pages imported statically:
+
+```bash
+grep -rn --include="*.tsx" --include="*.ts" -E "^import .* from ['\"].*/pages/" src/
+```
+
+**Convert each page except the landing page to `React.lazy()` and wrap the routes in one `Suspense`:**
 
 ```tsx
-// BAD — statically imported, loaded in initial bundle
+// BAD — statically imported, loaded in the startup file
 import { ReportPage } from "./pages/ReportPage";
 
-// FIX — convert to lazy import
+// FIX — lazy import; .then() maps a named export to the default export lazy() expects
 import { lazy, Suspense } from "react";
-const ReportPage = lazy(() => import("./pages/ReportPage"));
+const ReportPage = lazy(() =>
+  import("./pages/ReportPage").then((m) => ({ default: m.ReportPage }))
+);
 
-// In the route — wrap with Suspense
+// In the routes — one Suspense around them
 <Suspense fallback={<PageSkeleton />}>
-  <ReportPage />
+  <Routes>
+    <Route path="/" element={<HomePage />} />
+    <Route path="/reports" element={<ReportPage />} />
+  </Routes>
 </Suspense>
 ```
 
-Similarly, large third-party components (chart libraries, PDF viewers, map renderers) should be dynamically imported inside the component that needs them, not at the module level. **Apply the transformation directly** to each heavy import found.
+- Don't add default exports just for `lazy`.
+- Use an Aura loader or skeleton for the fallback so the shell keeps its layout.
+- Put lazy routes inside an error boundary with a reload action. A user with the app open during a redeploy can request a chunk file that no longer exists.
+- With a React Router data router, the route-level `lazy` property works the same way.
+- Heavy components on the landing page that aren't visible on first render (a chart in a closed panel, a PDF viewer in a dialog) should be lazy-loaded the same way.
+
+### 8b — Keep heavy libraries behind the lazy boundary
+
+A lazy page only stays out of startup if **nothing the startup code imports** references it or its libraries. One static import from a shared helper pulls a whole library back into the startup file, and nothing visible changes.
+
+```bash
+# Heavy libraries imported outside the page folders
+grep -rln --include="*.ts" --include="*.tsx" -E "from ['\"](echarts|zrender|recharts|@tanstack/react-table|pdfjs-dist|three|@cognite/reveal)" src/ | grep -v "/pages/"
+```
+
+For each hit that the landing page or `main.tsx` can reach, **move the heavy import into the page folder** (or a component only lazy pages use), and keep the shared helper free of it.
+
+**Aura wraps heavy libraries.** Aura's chart wraps `recharts` and its data grid wraps `@tanstack/react-table`. Importing those Aura components from the landing page pulls those libraries into startup. Import them only from lazy pages.
+
+### 8c — Don't lazy-load startup code
+
+Keep in the startup file: the landing page and what it renders on first paint (lazy-loading it adds a round trip before the first render), React, `@cognite/app-sdk`, the Aura components the landing page uses, and the `connectToHostApp` call with the auth setup around it. Moving `connectToHostApp` behind `import()` changes when the app reports itself ready to the host.
+
+### 8d — Remove build options that undo the split
+
+```bash
+grep -n -E "manualChunks|inlineDynamicImports|modulePreload|advancedChunks|codeSplitting" vite.config.*
+```
+
+| Option | Problem | Fix |
+|---|---|---|
+| `manualChunks` vendor rule (react, react-dom, Aura, Cognite SDK) | Saved 2 KB of 571 KB and added a second startup file. Each startup file is one more request before the app can run. The caching argument is weak when the app revalidates its files on every load. | **Remove it.** |
+| Package-based `manualChunks` rule that includes `@cognite/aura` | Also pulls `recharts` and `@tanstack/react-table` into a startup chunk, even if only lazy pages use them. | **Remove it.** Avoid package-based chunk rules altogether. |
+| `inlineDynamicImports: true` | Puts everything in one file and undoes every `import()`. | **Remove it.** |
+| `build.modulePreload: false` | Removes no files; the browser just discovers startup files later. | **Remove it.** |
+
+### 8e — Verify with a build
+
+```bash
+pnpm run build
+# Startup files: what index.html loads up front
+grep -oE '(src|href)="[^"]+\.(js|css)"' dist/index.html
+# All JS files with gzip size
+for f in dist/assets/*.js; do printf "%8d  %s\n" "$(gzip -c "$f" | wc -c)" "$f"; done | sort -n
+```
+
+The startup files are the ones `dist/index.html` references with `<script>` or `<link rel="modulepreload">`. Each lazy page should be a separate `assets/*.js` file that `index.html` does **not** reference. Expect one startup JS file with the default config.
+
+**Add a build test** that fails if heavy libraries appear in startup files or startup JS goes over a budget (for example 250 KB gzip). It catches libraries that reach startup through another file, which review and lint miss. A tested `bundle-report.test.ts`, an optional lint rule, and optional tuning (merging lazy pages into one file, `build.target: "es2022"`, dropping Aura's unused KaTeX fonts) are in [references/bundling.md](references/bundling.md).
 
 ---
 
@@ -524,6 +593,7 @@ Re-run the same Lighthouse audit and React Profiler session from Step 1. Report 
 | Largest Contentful Paint | 3.2 s | 1.8 s | −1.4 s |
 | Total Blocking Time | 420 ms | 80 ms | −340 ms |
 | Bundle size (gzipped) | 410 KB | 290 KB | −120 KB |
+| Startup JS (gzipped, files `index.html` loads) | 380 KB, 2 files | 176 KB, 1 file | −204 KB |
 | `AssetTable` render count (on filter change) | 8 | 2 | −6 |
 
 If a step produced no improvement, state that explicitly. Do not fabricate numbers.
