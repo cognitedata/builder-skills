@@ -378,6 +378,8 @@ return (
 
 ## Step 8 — Find and fix missing code splitting
 
+Follow the [lazy-loading](../lazy-loading/SKILL.md) skill for the full rules: which pages to lazy-load, keeping heavy libraries out of startup, which `vite.config.ts` options to avoid (vendor chunks, `manualChunks`), and the build test that verifies it. The summary:
+
 Read the router setup and identify routes that are imported statically but not shown on the landing page.
 
 **For each statically imported heavy page, convert to lazy import with `React.lazy()` and `Suspense`:**

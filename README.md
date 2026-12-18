@@ -51,6 +51,7 @@ Optionally, run **flows-design-review** (manual design quality assessment, 10 qu
 | **tygen** | Beta typed client for one CDF data model via `cognite beta tygen generate`: `initTygen`, per-view `search`, `aggregate`, `query` and `getByIds` with short property names |
 | **integrate-file-viewer** | Integrates CogniteFileViewer to preview CDF files (PDFs, images, text) |
 | **performance** | Optimizes Flows apps for speed, render counts, and bundle size |
+| **lazy-loading** | Lazy-loads every non-landing page, keeps heavy libraries out of the startup bundle, keeps `vite.config.ts` at the default (no vendor chunk), and verifies with a build test |
 | **pull-changes-resolve-conflicts** | Merge or rebase workflow — list conflicts, analyze ours/theirs, get user approval before resolving |
 | **security** | Reviews for security issues — credentials, user input, external data |
 | **migrate-app-to-flows** | Migrates a legacy Dune POC app to Flows Custom App infrastructure — fixes `app.json`, auth, `manifest.json`, and deploy scripts |
